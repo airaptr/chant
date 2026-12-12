@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>Practice your chant</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <div class="card">
+    <div class="top"><span>RAR &middot; PRIVATE CARD</span><span>PRACTICE</span></div>
+    <h1 id="label">Practice your chant</h1>
+    <p id="intro">Scan the QR code on your vault card to practice its chant. Nothing you do here leaves this phone.</p>
+    <section id="practice" hidden>
+      <div class="chant" id="tiles"></div>
+      <div class="row">
+        <button id="hear">&#128266; Hear it</button>
+        <button id="reveal">Hide words</button>
+      </div>
+      <label for="said">Now say it back by typing the seven words:</label>
+      <input id="said" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="seven words">
+      <div class="row">
+        <button id="check" class="go">Check</button>
+        <button id="listen" hidden>&#127908; Say it aloud</button>
+      </div>
+      <p id="listen-note" class="note" hidden>Saying it aloud uses Apple's speech recognition, which may send the audio to Apple. Typing keeps it on this phone.</p>
+      <div id="progress" hidden><div id="bar"></div></div>
+      <p id="result" aria-live="polite"></p>
+    </section>
+    <p class="note">This page has no tracking and makes no network requests: the card's details stay after the <code>#</code>, which browsers never send to a server, and it is removed from the address bar as soon as the page opens. <a href="https://github.com/airaptr/chant">Source</a>.</p>
+  </div>
+</main>
+<script src="scrypt.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
