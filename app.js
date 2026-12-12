@@ -20,8 +20,10 @@
     var hidden = tiles.classList.toggle("hidden");
     this.textContent = hidden ? "Show words" : "Hide words";
   };
-  $("check").onclick = function () { check($("said").value); };
-  $("said").onkeydown = function (e) { if (e.key === "Enter") check(this.value); };
+  // Speak something from the tap itself so iPhone lets the "Confirmed" line play when the check finishes.
+  $("check").onclick = function () { say("Checking."); check($("said").value); };
+  $("said").onkeydown = function (e) { if (e.key === "Enter") { say("Checking."); check(this.value); } };
+  if ("speechSynthesis" in window && speechSynthesis.onvoiceschanged !== undefined) speechSynthesis.onvoiceschanged = voice;
   var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (SR) {
     $("listen").hidden = false; $("listen-note").hidden = false;
@@ -54,20 +56,38 @@
   function utf8(s) { return new TextEncoder().encode(s); }
   function words(s) { return s.toUpperCase().split(/[\s,.\-]+/).filter(Boolean); }
 
-  function speak(list, then) {
+  // iPhone Safari: speak from the tap itself, as ONE utterance, never right after cancel() (it drops it).
+  function voice() {
+    var vs = ("speechSynthesis" in window) ? speechSynthesis.getVoices() : [];
+    return vs.filter(function (v) { return /^en[-_]US/i.test(v.lang) && v.localService; })[0]
+        || vs.filter(function (v) { return /^en/i.test(v.lang); })[0] || null;
+  }
+  function utter(text, rate) {
+    var u = new SpeechSynthesisUtterance(text);
+    u.lang = "en-US"; u.rate = rate || 0.85; u.volume = 1;
+    var v = voice(); if (v) u.voice = v;
+    return u;
+  }
+  function speak(list) {
     if (!("speechSynthesis" in window)) { $("result").textContent = "This browser can't speak. Read the words instead."; return; }
-    speechSynthesis.cancel();
-    var spans = tiles.children;
-    list.forEach(function (w, i) {
-      var u = new SpeechSynthesisUtterance(w.toLowerCase()); u.rate = 0.8;
-      u.onstart = function () { for (var j = 0; j < spans.length; j++) spans[j].classList.toggle("speaking", j === i); };
-      u.onend = function () { if (i === list.length - 1) { spans[i].classList.remove("speaking"); if (then) then(); } };
-      speechSynthesis.speak(u);
-    });
+    if (speechSynthesis.speaking) { speechSynthesis.cancel(); setTimeout(function () { speak(list); }, 250); return; }
+    var spans = tiles.children, u = utter(list.map(function (w) { return w.toLowerCase(); }).join(",   ") + ".", 0.75);
+    var i = 0, timer = null;
+    function mark(k) { for (var j = 0; j < spans.length; j++) spans[j].classList.toggle("speaking", j === k); }
+    u.onstart = function () { mark(0); timer = setInterval(function () { if (++i < spans.length) mark(i); }, 1100); };
+    u.onboundary = function (e) {   // where supported, follow the voice exactly
+      if (e.name && e.name !== "word") return;
+      clearInterval(timer); var before = u.text.slice(0, e.charIndex).split(",").length - 1; mark(Math.min(before, 6));
+    };
+    u.onend = u.onerror = function () { clearInterval(timer); mark(-1); };
+    speechSynthesis.resume();
+    speechSynthesis.speak(u);
+    $("result").className = "";
+    $("result").textContent = "No sound? Turn off the silent switch and turn the volume up.";
   }
   function say(text) {
     if (!("speechSynthesis" in window)) return;
-    var u = new SpeechSynthesisUtterance(text); u.rate = 0.95; speechSynthesis.speak(u);
+    speechSynthesis.resume(); speechSynthesis.speak(utter(text, 0.95));
   }
 
   function check(text) {
